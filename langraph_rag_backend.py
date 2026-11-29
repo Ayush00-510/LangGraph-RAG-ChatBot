@@ -1,31 +1,28 @@
 from __future__ import annotations
 
 import os
-import sqlite3
 import tempfile
 from typing import Annotated, Any, Dict, Optional, TypedDict
 
-from dotenv import load_dotenv
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.tools import DuckDuckGoSearchRun
 from langchain_community.vectorstores import FAISS
 from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.tools import tool
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode, tools_condition
+from db_config import get_sqlite_connection
+from openrouter_config import get_chat_llm, get_embeddings
 import requests
-
-load_dotenv()
 
 # -------------------
 # 1. LLM + embeddings
 # -------------------
-llm = ChatOpenAI(model="gpt-4o-mini")
-embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
+llm = get_chat_llm()
+embeddings = get_embeddings()
 
 # -------------------
 # 2. PDF retriever store (per thread)
@@ -202,7 +199,7 @@ tool_node = ToolNode(tools)
 # -------------------
 # 6. Checkpointer
 # -------------------
-conn = sqlite3.connect(database="chatbot.db", check_same_thread=False)
+conn = get_sqlite_connection()
 checkpointer = SqliteSaver(conn=conn)
 
 # -------------------
